@@ -1,81 +1,38 @@
-"use client"
-import { useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCartShopping, faBars } from '@fortawesome/free-solid-svg-icons';
-import useCart from '@/app/(store)/store';
-import Link from 'next/link';
+"use client";
+import Link from "next/link";
+import useCart, { cartCount } from "@/app/(store)/store";
 
 export default function NavBar() {
-    const [showNavLinks, setShowNavLinks] = useState(false);
-    const cart = useCart((state) => state.cart);
+  const count = useCart((state) => cartCount(state.cart));
 
-    const toggleNavLinks = () => {
-        setShowNavLinks(!showNavLinks);
-    };
+  return (
+    <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 pb-2 pt-6 sm:px-8">
+      <Link href="/" className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight">
+        <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden="true">
+          <rect x="2" y="7" width="28" height="23" rx="6" fill="#B3420A" />
+          <rect x="2" y="2" width="28" height="23" rx="6" fill="#FF6A13" />
+          <path d="M12 8v11h9" fill="none" stroke="#15171C" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Lenta Store
+      </Link>
 
-    return (
-        <div className="border">
-            <div className="flex p-4 flex-row justify-between items-center">
-
-                <Link href="/">
-                    <p className="text-orange-400 text-2xl font-bold">LentaStore
-                    </p>
-                </Link>
-                <nav className="flex items-center space-x-5">
-                    <ul className={`hidden sm:flex ${showNavLinks ? 'block' : 'hidden'}`}>
-                        <li className='px-2'>
-                            <Link href="/">Home</Link>
-                        </li>
-                        {/* <li className='px-2'>
-                             <Link href='/shop'>
-                                Shop Online
-                            </Link>
-                        </li>
-                        <li className='px-2'>What's New</li>
-                        <li className='px-2'>Contact</li> */}
-                        <li className='px-2'>
-                            <Link href="/cart">
-                                <FontAwesomeIcon
-                                    icon={faCartShopping}
-                                    className="h-6 w-6 text-orange-400"
-                                />
-                                {cart.length > 0 && <span className="text-orange-400">{cart.length}</span>}
-                            </Link>
-                        </li>
-                    </ul>
-                </nav>
-                <button className="sm:hidden" onClick={toggleNavLinks}>
-                    <FontAwesomeIcon
-                        icon={faBars}
-                        className="h-6 w-6 text-orange-400"
-                    />
-                </button>
-            </div>
-            {showNavLinks && (
-                <div className="flex justify-center">
-                    <ul className="sm:hidden flex flex-col items-center space-y-2">
-                        <li>
-                            <Link href="/">Home</Link>
-                        </li>
-                        {/* <li>
-                            <Link href='/shop'>
-                                Shop Online
-                            </Link>
-                        </li>
-                        <li>What's New</li>
-                        <li>Contact</li> */}
-                        <li>
-                            <Link href="/cart">
-                                <FontAwesomeIcon
-                                    icon={faCartShopping}
-                                    className="h-6 w-6 text-orange-400"
-                                />
-                                {cart.length > 0 && <span className="text-orange-400">{cart.length}</span>}
-                            </Link>
-                        </li>
-                    </ul>
-                </div>
-            )}
-        </div>
-    );
+      <Link
+        href="/cart"
+        className="key key-light key-sm"
+        aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart"}
+      >
+        <svg viewBox="0 0 24 24" className="h-[1.1rem] w-[1.1rem]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 4h2.2l2.3 11h10.2l2-8H7" />
+          <circle cx="9.5" cy="19.5" r="1.4" />
+          <circle cx="16.5" cy="19.5" r="1.4" />
+        </svg>
+        Cart
+        {count > 0 && (
+          <span className="rounded-md bg-signal px-1.5 py-0.5 text-xs font-bold tabular-nums">
+            {count}
+          </span>
+        )}
+      </Link>
+    </header>
+  );
 }
