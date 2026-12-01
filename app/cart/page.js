@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import useCart, { cartCount, cartTotal } from "../(store)/store";
 import { formatMoney } from "@/lib/format";
@@ -13,6 +13,16 @@ export default function CartPage() {
   const removeItem = useCart((state) => state.removeItem);
   const [status, setStatus] = useState("idle");
 
+  // Coming back from Stripe with the Back button restores this page from the
+  // back/forward cache, still marked as loading.
+  useEffect(() => {
+    const reset = (event) => {
+      if (event.persisted) setStatus("idle");
+    };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
   async function checkout() {
     setStatus("loading");
     try {
@@ -24,6 +34,12 @@ export default function CartPage() {
         }),
       });
       const data = await res.json();
+
+      if (res.status === 409 && Array.isArray(data.unavailable)) {
+        data.unavailable.forEach((id) => removeItem(id));
+        setStatus("unavailable");
+        return;
+      }
       if (!res.ok || !data.url) throw new Error(data.error ?? "No checkout URL");
       window.location.assign(data.url);
     } catch (error) {
@@ -42,8 +58,10 @@ export default function CartPage() {
         <h1 className="font-display text-[clamp(2.25rem,5vw,3.5rem)] font-extrabold leading-none tracking-[-0.03em]">
           Your cart is empty
         </h1>
-        <p className="mt-4 text-lg text-muted">
-          Pick a headset, a keyboard or a mouse to get started.
+        <p className="mt-4 max-w-[48ch] text-lg text-muted" role={status === "unavailable" ? "alert" : undefined}>
+          {status === "unavailable"
+            ? "The items in your cart are no longer sold, so we removed them."
+            : "Pick a headset, a keyboard or a mouse to get started."}
         </p>
         <Link href="/" className="key mt-8">
           See the gear
@@ -114,6 +132,12 @@ export default function CartPage() {
             >
               {status === "loading" ? "Opening Stripe…" : "Go to checkout"}
             </button>
+
+            {status === "unavailable" && (
+              <p className="mt-4 text-sm font-medium text-red-700" role="alert">
+                We removed items that are no longer sold. Check your cart, then go to checkout again.
+              </p>
+            )}
 
             {status === "error" && (
               <p className="mt-4 text-sm font-medium text-red-700" role="alert">
