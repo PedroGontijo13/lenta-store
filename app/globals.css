@@ -1,3 +1,77 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-desk font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid #15171c;
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  /* Buttons are keycaps: a cap sitting on a darker lip that it sinks into when pressed. */
+  .key {
+    --cap: #2b2e36;
+    --lip: #0d0e12;
+    --legend: #ffffff;
+    @apply inline-flex min-h-[2.75rem] select-none items-center justify-center gap-2 rounded-[10px] px-5 font-display text-[0.95rem] font-semibold leading-none;
+    background: var(--cap);
+    color: var(--legend);
+    box-shadow: 0 5px 0 var(--lip);
+    transition: transform 70ms ease-out, box-shadow 70ms ease-out, filter 120ms;
+  }
+
+  .key:hover {
+    filter: brightness(1.08);
+  }
+
+  .key:active,
+  .key[aria-busy="true"] {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 var(--lip);
+  }
+
+  .key:disabled {
+    cursor: default;
+    filter: none;
+  }
+
+  .key-signal {
+    --cap: #ff6a13;
+    --lip: #b3420a;
+    --legend: #15171c;
+  }
+
+  .key-light {
+    --cap: #ffffff;
+    --lip: #b4bac5;
+    --legend: #15171c;
+  }
+
+  .key-sm {
+    @apply min-h-[2.25rem] rounded-lg px-3 text-sm;
+    box-shadow: 0 4px 0 var(--lip);
+  }
+
+  .key-sm:active {
+    transform: translateY(3px);
+  }
+
+  /* Product photos ship on white; multiply lets them sit on the tinted tile. */
+  .product-photo {
+    @apply h-full w-full object-contain;
+    mix-blend-mode: multiply;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key {
+    transition: none;
+  }
+}

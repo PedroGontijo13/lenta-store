@@ -1,68 +1,136 @@
-"use client"
-import useCart from "../(store)/store";
-import CartProducts from "@/components/cartProducts";
-import { useRouter } from "next/navigation";
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import useCart, { cartCount, cartTotal } from "../(store)/store";
+import { formatMoney } from "@/lib/format";
+import ProductPhoto from "@/components/productPhoto";
+import QuantityStepper from "@/components/quantityStepper";
+import { productHref } from "@/components/productTile";
 
 export default function CartPage() {
-    const cart = useCart((state) => state.cart);
+  const cart = useCart((state) => state.cart);
+  const hydrated = useCart((state) => state.hydrated);
+  const removeItem = useCart((state) => state.removeItem);
+  const [status, setStatus] = useState("idle");
 
-    // Calculate the total cost
-    const totalCost = cart.reduce((total, item) => total + item.cost, 0);
-
-    const cartItems = useCart((state) => state.cart);
-    const router = useRouter();
-
-    async function checkout() {
-        const lineItems = cartItems.map((cartItem) => ({
-            price: cartItem.price_id,
-            quantity: 1,
-        }));
-
-        const res = await fetch("/api/checkout", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ lineItems }),
-        });
-
-        const data = await res.json();
-        router.push(data.session.url);
+  async function checkout() {
+    setStatus("loading");
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lineItems: cart.map((item) => ({ price: item.id, quantity: item.quantity })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) throw new Error(data.error ?? "No checkout URL");
+      window.location.assign(data.url);
+    } catch (error) {
+      console.error(error);
+      setStatus("error");
     }
+  }
 
+  if (!hydrated) {
+    return <div className="min-h-[50vh]" aria-busy="true" />;
+  }
+
+  if (cart.length === 0) {
     return (
-        <div className="justify-center">
-            <div className="flex justify-center flex-row">
-                <h2 className="text-2xl font-bold mb-4">Cart</h2>
-            </div>
-            <div className="flex justify-center flex-row">
-                {cart.length <= 0 ? (
-                    <p className="text-gray-600">Empty cart</p>
-                ) : (
-                    <div>
-                        {cart.map((item, index) => (
-                            <CartProducts
-                                key={index}
-                                name={item.name}
-                                cost={item.cost}
-                                price_id={item.price_id}
-                                quantity={item.quantity}
-                            />
-                        ))}
-                        <p className="text-xl font-bold mt-4">Total Cost: ${totalCost / 100}</p>
-                    </div>
-                )}
-            </div>
-            <div className="flex justify-center flex-row">
-                {!cart.length <= 0 && (
-                    <button
-                        onClick={checkout}
-                        className="mt-4 bg-orange-500 hover:bg-orange-700 text-white font-bold py-2 px-4 rounded"
-                    >
-                        Checkout
-                    </button>
-                )}
-            </div>
-        </div>
+      <section className="py-16 lg:py-24">
+        <h1 className="font-display text-[clamp(2.25rem,5vw,3.5rem)] font-extrabold leading-none tracking-[-0.03em]">
+          Your cart is empty
+        </h1>
+        <p className="mt-4 text-lg text-muted">
+          Pick a headset, a keyboard or a mouse to get started.
+        </p>
+        <Link href="/" className="key mt-8">
+          See the gear
+        </Link>
+      </section>
     );
+  }
+
+  const currency = cart[0].currency;
+  const count = cartCount(cart);
+
+  return (
+    <div className="pt-8 lg:pt-12">
+      <h1 className="font-display text-[clamp(2.25rem,5vw,3.5rem)] font-extrabold leading-none tracking-[-0.03em]">
+        Your cart
+      </h1>
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-12">
+        <ul className="space-y-3 lg:col-span-7">
+          {cart.map((item) => (
+            <li key={item.id} className="flex gap-4 rounded-2xl bg-tile p-4 sm:gap-6 sm:p-5">
+              <ProductPhoto product={item} className="h-20 w-20 shrink-0 sm:h-24 sm:w-28" />
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <div className="flex items-baseline justify-between gap-4">
+                  <Link
+                    href={productHref(item)}
+                    className="font-display text-lg font-semibold hover:underline hover:underline-offset-4"
+                  >
+                    {item.name}
+                  </Link>
+                  <p className="font-display text-lg font-semibold tabular-nums">
+                    {formatMoney(item.amount * item.quantity, item.currency)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
+                  <QuantityStepper id={item.id} name={item.name} quantity={item.quantity} />
+                  <button
+                    type="button"
+                    onClick={() => removeItem(item.id)}
+                    className="text-sm font-medium text-muted underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink"
+                    aria-label={`Remove ${item.name} from cart`}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <aside className="lg:col-span-5">
+          <div className="rounded-2xl bg-white p-6 lg:sticky lg:top-10">
+            <div className="flex items-baseline justify-between">
+              <p className="text-muted">
+                Total for {count} {count === 1 ? "item" : "items"}
+              </p>
+              <p className="font-display text-3xl font-bold tabular-nums">
+                {formatMoney(cartTotal(cart), currency)}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={checkout}
+              disabled={status === "loading"}
+              aria-busy={status === "loading"}
+              className="key key-signal mt-6 w-full"
+            >
+              {status === "loading" ? "Opening Stripe…" : "Go to checkout"}
+            </button>
+
+            {status === "error" && (
+              <p className="mt-4 text-sm font-medium text-red-700" role="alert">
+                Checkout didn&apos;t open. Check your connection and press the button again.
+              </p>
+            )}
+
+            <p className="mt-6 border-t border-line pt-5 text-sm leading-relaxed text-muted">
+              This is a demo, so Stripe runs in test mode. Pay with card{" "}
+              <span className="whitespace-nowrap font-semibold tabular-nums text-ink">
+                4242 4242 4242 4242
+              </span>
+              , any future date and any CVC. Nothing is charged.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
 }
